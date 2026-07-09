@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Music Clone - Mobile</title>
+    <style>
+        /* --- Reset & Global Styles --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-color: #ffffff;
+            color: #000000;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* --- Main Content Area (Scrollable) --- */
+        .content-container {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            width: 100%;
+        }
+
+        .view-panel {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            padding: 24px 20px 140px 20px; /* Generous bottom padding for mini-player + tab bar */
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .view-panel.active-view {
+            display: block;
+        }
+
+        .main-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-top: 10px;
+        }
+
+        .main-title {
+            font-size: 32px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .more-options {
+            color: #ff2d55;
+            font-size: 22px;
+            cursor: pointer;
+        }
+
+        .back-nav-container {
+            display: flex;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .back-arrow-btn {
+            background: none;
+            border: none;
+            color: #ff2d55;
+            font-size: 30px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            padding-right: 10px;
+        }
+
+        /* --- Grid System (2 Columns for Mobile Phones) --- */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .card {
+            display: flex;
+            flex-direction: column;
+            cursor: pointer;
+        }
+
+        .artwork-wrapper {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            border-radius: 8px;
+            background-color: #e5e5ea;
+            margin-bottom: 6px;
+            overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+        }
+
+        .artwork-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .track-title {
+            font-size: 14px;
+            font-weight: 500;
+            color: #000000;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            line-height: 1.3;
+        }
+
+        .track-artist {
+            font-size: 13px;
+            font-weight: 400;
+            color: #8e8e93;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* --- Mobile Album Detail Layout --- */
+        .detail-hero-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .detail-large-artwork {
+            width: 65%;
+            max-width: 220px;
+            aspect-ratio: 1 / 1;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+            margin-bottom: 16px;
+        }
+
+        .detail-large-artwork img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .detail-album-title {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            margin-bottom: 2px;
+            padding: 0 10px;
+        }
+
+        .detail-artist-name {
+            font-size: 19px;
+            font-weight: 600;
+            color: #ff2d55;
+            margin-bottom: 4px;
+        }
+
+        .detail-sub-tags {
+            font-size: 11px;
+            color: #8e8e93;
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            margin-bottom: 16px;
+        }
+
+        .detail-action-row {
+            display: flex;
+            gap: 12px;
+            width: 100%;
+            padding: 0 10px;
+        }
+
+        .action-pill-btn {
+            flex: 1;
+            background-color: #f5f5f7;
+            border: none;
+            color: #ff2d55;
+            font-size: 15px;
+            font-weight: 600;
+            padding: 12px 0;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .action-pill-btn svg {
+            fill: #ff2d55;
+            width: 14px;
+            height: 14px;
+        }
+
+        .tracklist-container {
+            margin-top: 10px;
+            border-top: 1px solid #e5e5ea;
+        }
+
+        .track-row {
+            display: flex;
+            align-items: center;
+            padding: 14px 0;
+            border-bottom: 1px solid #f2f2f7;
+            font-size: 15px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .track-number {
+            width: 28px;
+            color: #8e8e93;
+            font-size: 13px;
+            text-align: left;
+        }
+
+        .track-name-main {
+            flex: 1;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            padding-right: 10px;
+        }
+
+        .track-duration {
+            color: #8e8e93;
+            font-size: 14px;
+            margin-right: 12px;
+        }
+
+        .track-row-options {
+            color: #ff2d55;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .detail-legal-footer {
+            margin-top: 24px;
+            font-size: 11px;
+            color: #8e8e93;
+            line-height: 1.5;
+            text-align: center;
+        }
+
+        /* --- Floating Mini Player Bar --- */
+        .player-bar {
+            position: absolute;
+            bottom: 74px; /* Just above the Mobile Tab Bar */
+            left: 12px;
+            right: 12px;
+            height: 56px;
+            background: rgba(249, 249, 249, 0.9);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 12px;
+            z-index: 100;
+        }
+
+        .player-info { display: flex; align-items: center; gap: 10px; width: 70%; }
+        .player-art { width: 38px; height: 38px; border-radius: 6px; background-color: #d1d1d6; overflow: hidden; flex-shrink: 0; }
+        .player-art img { width: 100%; height: 100%; object-fit: cover; }
+        .player-text { overflow: hidden; }
+        .player-title { font-size: 14px; font-weight: 600; color: #000000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .player-artist { font-size: 12px; color: #8e8e93; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .player-controls { display: flex; align-items: center; gap: 16px; }
+        .control-btn { background: none; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .control-btn svg { fill: #000000; width: 18px; height: 18px; }
+
+        /* --- Bottom Navigation Tab Bar (Mobile Standard) --- */
+        .tab-bar {
+            height: 64px;
+            background-color: #f9f9f9;
+            border-top: 1px solid #e5e5ea;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            width: 100%;
+            z-index: 90;
+            user-select: none;
+            padding-bottom: env(safe-area-inset-bottom); /* iOS home bar protection */
+        }
+
+        .tab-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #8e8e93;
+            font-size: 10px;
+            font-weight: 500;
+            cursor: pointer;
+            flex: 1;
+            gap: 4px;
+        }
+
+        .tab-item.active {
+            color: #ff2d55;
+        }
+
+        .tab-item svg {
+            width: 22px;
+            height: 22px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .tab-item.active svg {
+            stroke: #ff2d55;
+        }
+
+        /* --- Fullscreen Mobile Player View --- */
+        .fullscreen-player {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1000;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 30px 30px 50px 30px;
+            color: white;
+            overflow: hidden;
+        }
+
+        .fullscreen-player.active {
+            display: flex;
+        }
+
+        .fs-bg-blur {
+            position: absolute;
+            top: -10%;
+            left: -10%;
+            width: 120%;
+            height: 120%;
+            background-size: cover;
+            background-position: center;
+            filter: blur(40px) brightness(0.5);
+            z-index: -1;
+            transition: background-image 0.4s ease;
+        }
+
+        .fs-grabber {
+            width: 40px;
+            height: 5px;
+            background-color: rgba(255, 255, 255, 0.25);
+            border-radius: 3px;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+
+        .fs-main-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            flex: 1;
+            justify-content: center;
+        }
+
+        .fs-artwork {
+            width: 85%;
+            max-width: 290px;
+            aspect-ratio: 1 / 1;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.35);
+            margin-bottom: 35px;
+        }
+
+        .fs-artwork img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .fs-meta-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            padding: 0 8px;
+            margin-bottom: 24px;
+        }
+
+        .fs-title-box {
+            overflow: hidden;
+            padding-right: 15px;
+            text-align: left;
+            width: 85%;
+        }
+
+        .fs-song-title {
+            font-size: 20px;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .fs-song-artist {
+            font-size: 17px;
+            color: rgba(255, 255, 255, 0.6);
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .fs-circle-btn {
+            width: 28px;
+            height: 28px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .fs-progress-container {
+            width: 100%;
+            padding: 0 8px;
+            margin-bottom: 30px;
+        }
+
+        .fs-progress-bar {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 2px;
+            position: relative;
+            margin-bottom: 8px;
+        }
+
+        .fs-progress-fill {
+            width: 0%;
+            height: 100%;
+            background: white;
+            border-radius: 2px;
+        }
+
+        .fs-time-row {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .fs-controls-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            width: 100%;
+            padding: 0 20px;
+            margin-bottom: 20px;
+        }
+
+        .fs-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .fs-btn svg { fill: currentColor; width: 26px; height: 26px; }
+        .fs-btn.play-pause-fs svg { width: 42px; height: 42px; }
+
+        .fs-footer-row {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            padding: 10px 10px 0 10px;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="audio-engine"></audio>
+
+    <div class="content-container">
+
+        <div id="view-home" class="view-panel">
+            <header class="main-header"><h1 class="main-title">Listen Now</h1></header>
+            <p style="color: #8e8e93; font-size: 15px;">Your personalized mobile feed will appear here.</p>
+        </div>
+
+        <div id="view-browse" class="view-panel">
+            <header class="main-header"><h1 class="main-title">Browse</h1></header>
+            <p style="color: #8e8e93; font-size: 15px;">Explore new music releases and charts.</p>
+        </div>
+
+        <div id="view-recently-added" class="view-panel active-view">
+            <header class="main-header">
+                <h1 class="main-title">Recently Added</h1>
+                <div class="more-options">•••</div>
+            </header>
+
+            <section class="grid">
+                <div class="card" data-album-id="ulterior_motives">
+                    <div class="artwork-wrapper"><img src="ulteriormotives.jpg" alt="Ulterior Motives"></div>
+                    <div class="track-title">Ulterior Motives</div>
+                    <div class="track-artist">Who's Who</div>
+                </div>
+                <div class="card" data-album-id="dauntless_manifesto">
+                    <div class="artwork-wrapper"><img src="Dauntless Manifesto/cover.jpg" alt="Dauntless Manifesto"></div>
+                    <div class="track-title">Dauntless Manifesto</div>
+                    <div class="track-artist">Cupcake</div>
+                </div>
+            </section>
+        </div>
+
+        <div id="view-album-detail" class="view-panel">
+            <div class="back-nav-container">
+                <button class="back-arrow-btn" id="btn-back-to-grid">‹</button>
+            </div>
+
+            <div class="detail-hero-section">
+                <div class="detail-large-artwork">
+                    <img id="detail-target-art" src="" alt="">
+                </div>
+                <h2 class="detail-album-title" id="detail-target-title"></h2>
+                <h3 class="detail-artist-name" id="detail-target-artist"></h3>
+                <div class="detail-sub-tags" id="detail-target-genre"></div>
+                
+                <div class="detail-action-row">
+                    <button class="action-pill-btn" id="btn-hero-play">
+                        <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                        Play
+                    </button>
+                    <button class="action-pill-btn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="20" y1="21" x2="20" y2="16"></line></svg>
+                        Shuffle
+                    </button>
+                </div>
+            </div>
+
+            <div class="tracklist-container" id="detail-tracklist-rows"></div>
+
+            <div class="detail-legal-footer">
+                <span id="detail-target-footer-date"></span><br>
+                <span id="detail-target-footer-summary"></span><br>
+                ℗ 2026 Music Clone Inc.
+            </div>
+        </div>
+
+        <div class="player-bar" id="mini-player-bar-click">
+            <div class="player-info">
+                <div class="player-art"><img id="player-current-art" src="ulteriormotives.jpg" alt=""></div>
+                <div class="player-text">
+                    <div class="player-title" id="player-current-title">Ulterior Motives</div>
+                    <div class="player-artist" id="player-current-artist">Who's Who</div>
+                </div>
+            </div>
+            <div class="player-controls">
+                <button class="control-btn" id="player-toggle-play-btn">
+                    <svg id="player-play-icon" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="tab-bar">
+        <div class="tab-item" data-target="view-home">
+            <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+            Listen Now
+        </div>
+        <div class="tab-item" data-target="view-browse">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path><path d="M2 12h20"></path></svg>
+            Browse
+        </div>
+        <div class="tab-item active" data-target="view-recently-added">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+            Library
+        </div>
+    </div>
+
+    <div id="fullscreen-player-overlay" class="fullscreen-player">
+        <div class="fs-bg-blur" id="fs-target-blur-bg" style="background-image: url('ulteriormotives.jpg');"></div>
+        <div class="fs-grabber" id="fs-btn-close"></div>
+
+        <div class="fs-main-content">
+            <div class="fs-artwork">
+                <img id="fs-target-art" src="ulteriormotives.jpg" alt="">
+            </div>
+            <div class="fs-meta-row">
+                <div class="fs-title-box">
+                    <div class="fs-song-title" id="fs-target-title">Ulterior Motives</div>
+                    <div class="fs-song-artist" id="fs-target-artist">Who's Who</div>
+                </div>
+                <div class="fs-circle-btn">•••</div>
+            </div>
+
+            <div class="fs-progress-container">
+                <div class="fs-progress-bar">
+                    <div class="fs-progress-fill" id="fs-progress-fill-indicator"></div>
+                </div>
+                <div class="fs-time-row">
+                    <span id="fs-time-current">0:00</span>
+                    <span id="fs-time-total">-3:33</span>
+                </div>
+            </div>
+
+            <div class="fs-controls-row">
+                <button class="fs-btn"><svg viewBox="0 0 24 24"><polygon points="11 19 2 12 11 5 11 19"></polygon></svg></button>
+                <button class="fs-btn play-pause-fs" id="fs-toggle-play-btn">
+                    <svg id="fs-play-icon" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                </button>
+                <button class="fs-btn"><svg viewBox="0 0 24 24"><polygon points="13 19 22 12 13 5 13 19"></polygon></svg></button>
+            </div>
+        </div>
+
+        <div class="fs-footer-row">
+            <span>🔊</span>
+            <span>💬</span>
+            <span>📋</span>
+        </div>
+    </div>
+
+    <script>
+        // Centralized Album Data mapping GitHub Folder Structure
+        const albumDatabase = {
+            ulterior_motives: {
+                title: "Ulterior Motives",
+                artist: "Who's Who",
+                genre: "Pop • 2026 • Lossless",
+                image: "ulteriormotives.jpg",
+                date: "July 2026",
+                summary: "1 song, 3 minutes, 33 seconds",
+                tracks: [
+                    { name: "Ulterior Motives", audio: "ulteriormotives.mp3", duration: "3:33" }
+                ]
+            },
+            dauntless_manifesto: {
+                title: "Dauntless Manifesto",
+                artist: "Cupcake",
+                genre: "Hip-Hop • 2024 • Lossless",
+                image: "Dauntless Manifesto/cover.jpg",
+                date: "2024",
+                summary: "16 songs, 48 minutes",
+                tracks: [
+                    { name: "Grilling Niggas II", audio: "Dauntless Manifesto/01. [Spoticatch] Grilling Niggas II - cupcakKe.mp3", duration: "2:15" },
+                    { name: "Connect 4", audio: "Dauntless Manifesto/02. [Spoticatch] Connect 4 - cupcakKe.mp3", duration: "2:34" },
+                    { name: "Water Balloon", audio: "Dauntless Manifesto/03. [Spoticatch] Water Balloon - cupcakKe.mp3", duration: "3:01" },
+                    { name: "Rock Paper Scissors", audio: "Dauntless Manifesto/04. [Spoticatch] Rock Paper Scissors - cupcakKe.mp3", duration: "2:42" },
+                    { name: "Dora", audio: "Dauntless Manifesto/05. [Spoticatch] Dora - cupcakKe.mp3", duration: "2:55" },
+                    { name: "Queef", audio: "Dauntless Manifesto/06. [Spoticatch] Queef - cupcakKe.mp3", duration: "1:58" },
+                    { name: "Aura", audio: "Dauntless Manifesto/07. [Spoticatch] Aura - cupcakKe.mp3", duration: "3:12" },
+                    { name: "Dui", audio: "Dauntless Manifesto/08. [Spoticatch] Dui - cupcakKe.mp3", duration: "2:20" },
+                    { name: "Double Homicide", audio: "Dauntless Manifesto/09. [Spoticatch] Double Homicide - cupcakKe.mp3", duration: "2:47" },
+                    { name: "Little Red Riding Good", audio: "Dauntless Manifesto/10. [Spoticatch] Little Red Riding Good - cupcakKe.mp3", duration: "3:05" },
+                    { name: "Cody", audio: "Dauntless Manifesto/11. [Spoticatch] Cody - cupcakKe.mp3", duration: "2:28" },
+                    { name: "Nun Nun", audio: "Dauntless Manifesto/12. [Spoticatch] Nun Nun - cupcakKe.mp3", duration: "2:14" },
+                    { name: "Yawn", audio: "Dauntless Manifesto/13. [Spoticatch] Yawn - cupcakKe.mp3", duration: "3:31" },
+                    { name: "Dementia", audio: "Dauntless Manifesto/14. [Spoticatch] Dementia - cupcakKe.mp3", duration: "2:50" },
+                    { name: "Backstage Passes", audio: "Dauntless Manifesto/15. [Spoticatch] Backstage Passes - cupcakKe.mp3", duration: "3:08" },
+                    { name: "Cruella", audio: "Dauntless Manifesto/16. [Spoticatch] Cruella - cupcakKe.mp3", duration: "2:44" }
+                ]
+            }
+        };
+
+        let previousViewId = 'view-recently-added';
+        let currentlyLoadedAudioUrl = '';
+        let targetDurationString = '3:33';
+
+        const audioEngine = document.getElementById('audio-engine');
+        const playerPlayIcon = document.getElementById('player-play-icon');
+        const fsPlayIcon = document.getElementById('fs-play-icon');
+        const fsProgressFill = document.getElementById('fs-progress-fill-indicator');
+        const fsTimeCurrent = document.getElementById('fs-time-current');
+        const fsTimeTotal = document.getElementById('fs-time-total');
+
+        // Mobile Bottom Tab Bar Switch Controller Loop
+        document.querySelectorAll('.tab-item').forEach(tab => {
+            tab.addEventListener('click', () => {
+                const targetViewId = tab.getAttribute('data-target');
+                if (!targetViewId) return;
+                
+                document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.view-panel').forEach(v => v.classList.remove('active-view'));
+                
+                tab.classList.add('active');
+                document.getElementById(targetViewId).classList.add('active-view');
+                previousViewId = targetViewId;
+            });
+        });
+
+        // Global Play State Tracking System Pipeline logic
+        function playTrack(audioFile, title, artist, artSrc, duration) {
+            if (!audioFile) return;
+            targetDurationString = duration;
+            
+            if (currentlyLoadedAudioUrl !== audioFile) {
+                audioEngine.src = audioFile;
+                currentlyLoadedAudioUrl = audioFile;
+                
+                document.getElementById('player-current-title').innerText = title;
+                document.getElementById('player-current-artist').innerText = artist;
+                document.getElementById('player-current-art').src = artSrc;
+
+                document.getElementById('fs-target-title').innerText = title;
+                document.getElementById('fs-target-artist').innerText = artist;
+                document.getElementById('fs-target-art').src = artSrc;
+                document.getElementById('fs-target-blur-bg').style.backgroundImage = `url('${artSrc}')`;
+                fsTimeTotal.innerText = `-${duration}`;
+            }
+
+            if (audioEngine.paused) {
+                audioEngine.play().catch(e => console.log("Streaming from active directory..."));
+                setPlayStateIcons(true);
+            } else {
+                audioEngine.pause();
+                setPlayStateIcons(false);
+            }
+        }
+
+        function setPlayStateIcons(isPlaying) {
+            if (isPlaying) {
+                playerPlayIcon.innerHTML = '<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>';
+                fsPlayIcon.innerHTML = '<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>';
+            } else {
+                playerPlayIcon.innerHTML = '<polygon points="5 3 19 12 5 21 5 3"></polygon>';
+                fsPlayIcon.innerHTML = '<polygon points="5 3 19 12 5 21 5 3"></polygon>';
+            }
+        }
+
+        // Live Audio timeline sync update tracker engine
+        audioEngine.addEventListener('timeupdate', () => {
+            if (!audioEngine.duration) return;
+            const pct = (audioEngine.currentTime / audioEngine.duration) * 100;
+            fsProgressFill.style.width = `${pct}%`;
+            
+            let curMins = Math.floor(audioEngine.currentTime / 60);
+            let curSecs = Math.floor(audioEngine.currentTime % 60);
+            if (curSecs < 10) curSecs = '0' + curSecs;
+            fsTimeCurrent.innerText = `${curMins}:${curSecs}`;
+        });
+
+        // Event hooks layout injection context binding triggers
+        document.querySelectorAll('.card[data-album-id]').forEach(card => {
+            card.addEventListener('click', () => {
+                const albumId = card.getAttribute('data-album-id');
+                const album = albumDatabase[albumId];
+                if (!album) return;
+
+                document.getElementById('detail-target-title').innerText = album.title;
+                document.getElementById('detail-target-artist').innerText = album.artist;
+                document.getElementById('detail-target-genre').innerText = album.genre;
+                document.getElementById('detail-target-art').src = album.image;
+                document.getElementById('detail-target-footer-date').innerText = album.date;
+                document.getElementById('detail-target-footer-summary').innerText = album.summary;
+
+                const tracklistContainer = document.getElementById('detail-tracklist-rows');
+                tracklistContainer.innerHTML = '';
+
+                album.tracks.forEach((track, index) => {
+                    const trackRow = document.createElement('div');
+                    trackRow.className = 'track-row';
+                    trackRow.innerHTML = `
+                        <span class="track-number">${index + 1}</span>
+                        <span class="track-name-main">${track.name}</span>
+                        <span class="track-duration">${track.duration}</span>
+                        <span class="track-row-options">•••</span>
+                    `;
+                    
+                    trackRow.onclick = () => playTrack(track.audio, track.name, album.artist, album.image, track.duration);
+                    tracklistContainer.appendChild(trackRow);
+                });
+
+                if (album.tracks.length > 0) {
+                    document.getElementById('btn-hero-play').onclick = () => {
+                        playTrack(album.tracks[0].audio, album.tracks[0].name, album.artist, album.image, album.tracks[0].duration);
+                    };
+                }
+
+                document.querySelectorAll('.view-panel').forEach(v => v.classList.remove('active-view'));
+                document.getElementById('view-album-detail').classList.add('active-view');
+            });
+        });
+
+        // Controller Click Hooks Listeners
+        document.getElementById('player-toggle-play-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (currentlyLoadedAudioUrl) playTrack(currentlyLoadedAudioUrl, "", "", "", targetDurationString);
+        });
+
+        document.getElementById('fs-toggle-play-btn').addEventListener('click', () => {
+            if (currentlyLoadedAudioUrl) playTrack(currentlyLoadedAudioUrl, "", "", "", targetDurationString);
+        });
+
+        document.getElementById('mini-player-bar-click').addEventListener('click', () => {
+            document.getElementById('fullscreen-player-overlay').classList.add('active');
+        });
+
+        document.getElementById('fs-btn-close').addEventListener('click', () => {
+            document.getElementById('fullscreen-player-overlay').classList.remove('active');
+        });
+
+        document.getElementById('btn-back-to-grid').addEventListener('click', () => {
+            document.querySelectorAll('.view-panel').forEach(v => v.classList.remove('active-view'));
+            document.getElementById(previousViewId).classList.add('active-view');
+        });
+    </script>
+</body>
+</html>
