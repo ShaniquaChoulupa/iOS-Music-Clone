@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Music Clone - Mobile</title>
+    <title>Music Clone - Mobile Smooth</title>
     <style>
         /* --- Reset & Global Styles --- */
         * {
@@ -38,7 +38,7 @@
             left: 0;
             right: 0;
             bottom: 0;
-            padding: 24px 20px 140px 20px; /* Padding for mini-player + tab bar */
+            padding: 24px 20px 140px 20px;
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
         }
@@ -84,7 +84,7 @@
             padding-right: 10px;
         }
 
-        /* --- Grid System (2 Columns for Phones) --- */
+        /* --- Grid System --- */
         .grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
@@ -132,7 +132,7 @@
             text-overflow: ellipsis;
         }
 
-        /* --- Mobile Album Detail Layout --- */
+        /* --- Album Detail Layout --- */
         .detail-hero-section {
             display: flex;
             flex-direction: column;
@@ -264,7 +264,7 @@
         /* --- Floating Mini Player Bar --- */
         .player-bar {
             position: absolute;
-            bottom: 74px; /* Just above navigation bar */
+            bottom: 74px;
             left: 12px;
             right: 12px;
             height: 56px;
@@ -322,7 +322,7 @@
         .tab-item svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
         .tab-item.active svg { stroke: #ff2d55; }
 
-        /* --- Fullscreen Mobile Player View with Swipe Transition Mechanics --- */
+        /* --- iOS Spec High-Fidelity Fluid Overlay Player --- */
         .fullscreen-player {
             position: fixed;
             top: 0;
@@ -331,7 +331,8 @@
             height: 100vh;
             z-index: 1000;
             transform: translateY(100%);
-            transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+            /* Ultra-smooth cubic-bezier matching native Apple Spring sheets */
+            transition: transform 0.5s cubic-bezier(0.15, 1, 0.3, 1);
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -339,6 +340,7 @@
             padding: 20px 30px 50px 30px;
             color: white;
             overflow: hidden;
+            touch-action: none; /* Prevents background viewport hijacking */
         }
 
         .fullscreen-player.active {
@@ -346,7 +348,7 @@
         }
 
         .fullscreen-player.dragging {
-            transition: none; /* Disables transitions while dragging down manually */
+            transition: none; /* Eradicates lag while fingers track active coordinates */
         }
 
         .fs-bg-blur {
@@ -357,14 +359,14 @@
             height: 120%;
             background-size: cover;
             background-position: center;
-            filter: blur(40px) brightness(0.5);
+            filter: blur(40px) brightness(0.45);
             z-index: -1;
             transition: background-image 0.4s ease;
         }
 
         .fs-grabber-zone {
             width: 100%;
-            height: 40px;
+            height: 32px;
             display: flex;
             justify-content: center;
             align-items: center;
@@ -372,7 +374,7 @@
         }
 
         .fs-grabber {
-            width: 40px;
+            width: 36px;
             height: 5px;
             background-color: rgba(255, 255, 255, 0.35);
             border-radius: 3px;
@@ -385,17 +387,22 @@
             width: 100%;
             flex: 1;
             justify-content: center;
+            pointer-events: none; /* Allows drags to pass through to the overlay pane container seamlessly */
+        }
+
+        .fs-main-content * {
+            pointer-events: auto; /* Re-enables touch points specifically on interactive children objects */
         }
 
         .fs-artwork {
-            width: 85%;
+            width: 82%;
             max-width: 290px;
             aspect-ratio: 1 / 1;
             border-radius: 12px;
             overflow: hidden;
-            box-shadow: 0 15px 40px rgba(0,0,0,0.35);
+            box-shadow: 0 20px 45px rgba(0,0,0,0.4);
             margin-bottom: 35px;
-            transition: transform 0.2s ease;
+            transition: transform 0.35s cubic-bezier(0.15, 1, 0.3, 1);
         }
 
         .fs-artwork img {
@@ -555,7 +562,7 @@
 
     <div id="fullscreen-player-overlay" class="fullscreen-player">
         <div class="fs-bg-blur" id="fs-target-blur-bg" style="background-image: url('ulteriormotives.jpg');"></div>
-        <div class="fs-grabber-zone" id="fs-grabber-header">
+        <div class="fs-grabber-zone">
             <div class="fs-grabber"></div>
         </div>
 
@@ -596,7 +603,6 @@
     </div>
 
     <script>
-        // Media Library Map Definition Base
         const albumDatabase = {
             ulterior_motives: {
                 title: "Ulterior Motives", artist: "Who's Who", genre: "Pop • 2026 • Lossless", image: "ulteriormotives.jpg", date: "July 2026", summary: "1 song, 3 minutes, 33 seconds",
@@ -625,7 +631,6 @@
             }
         };
 
-        // Queue state tracking variables
         let currentQueue = [];
         let currentTrackIndex = 0;
         let previousViewId = 'view-recently-added';
@@ -637,22 +642,20 @@
         const fsTimeCurrent = document.getElementById('fs-time-current');
         const fsTimeTotal = document.getElementById('fs-time-total');
         const fsOverlay = document.getElementById('fullscreen-player-overlay');
+        const fsArtContainer = document.getElementById('fs-art-container');
 
-        // Dynamic Queue Playlist Processing Playback Engine Loop
         function loadAndPlayTrack(index) {
             if (index < 0 || index >= currentQueue.length) return;
             currentTrackIndex = index;
             const item = currentQueue[index];
 
             audioEngine.src = item.audio;
-            audioEngine.play().catch(() => console.log("Streaming direct context asset: " + item.name));
+            audioEngine.play().catch(() => console.log("Streaming direct track asset..."));
             
-            // Render Mini UI Panel View
             document.getElementById('player-current-title').innerText = item.name;
             document.getElementById('player-current-artist').innerText = item.artist;
             document.getElementById('player-current-art').src = item.image;
 
-            // Render Fullscreen View layouts
             document.getElementById('fs-target-title').innerText = item.name;
             document.getElementById('fs-target-artist').innerText = item.artist;
             document.getElementById('fs-target-art').src = item.image;
@@ -660,7 +663,7 @@
             fsTimeTotal.innerText = `-${item.duration}`;
             
             setPlayStateIcons(true);
-            document.getElementById('fs-art-container').style.transform = 'scale(1)';
+            fsArtContainer.style.transform = 'scale(1)';
         }
 
         function togglePlayback() {
@@ -668,11 +671,11 @@
             if (audioEngine.paused) {
                 audioEngine.play();
                 setPlayStateIcons(true);
-                document.getElementById('fs-art-container').style.transform = 'scale(1)';
+                fsArtContainer.style.transform = 'scale(1)';
             } else {
                 audioEngine.pause();
                 setPlayStateIcons(false);
-                document.getElementById('fs-art-container').style.transform = 'scale(0.85)';
+                fsArtContainer.style.transform = 'scale(0.85)';
             }
         }
 
@@ -683,7 +686,6 @@
             fsPlayIcon.innerHTML = isPlaying ? pauseSVG : playSVG;
         }
 
-        // Live Audio Progression Watcher
         audioEngine.addEventListener('timeupdate', () => {
             if (!audioEngine.duration) return;
             const pct = (audioEngine.currentTime / audioEngine.duration) * 100;
@@ -695,29 +697,20 @@
             fsTimeCurrent.innerText = `${curMins}:${curSecs}`;
         });
 
-        // Skip to next track on music completion automatically
         audioEngine.addEventListener('ended', () => {
-            if (currentTrackIndex + 1 < currentQueue.length) {
-                loadAndPlayTrack(currentTrackIndex + 1);
-            } else {
-                setPlayStateIcons(false);
-            }
+            if (currentTrackIndex + 1 < currentQueue.length) loadAndPlayTrack(currentTrackIndex + 1);
+            else setPlayStateIcons(false);
         });
 
-        // Hook up Track Skip controls
         document.getElementById('fs-next-btn').addEventListener('click', () => {
             if (currentTrackIndex + 1 < currentQueue.length) loadAndPlayTrack(currentTrackIndex + 1);
         });
 
         document.getElementById('fs-prev-btn').addEventListener('click', () => {
-            if (audioEngine.currentTime > 4) {
-                audioEngine.currentTime = 0;
-            } else if (currentTrackIndex - 1 >= 0) {
-                loadAndPlayTrack(currentTrackIndex - 1);
-            }
+            if (audioEngine.currentTime > 4) audioEngine.currentTime = 0;
+            else if (currentTrackIndex - 1 >= 0) loadAndPlayTrack(currentTrackIndex - 1);
         });
 
-        // App Mobile Tab Bar Panel Switch Loop Controller
         document.querySelectorAll('.tab-item').forEach(tab => {
             tab.addEventListener('click', () => {
                 const targetViewId = tab.getAttribute('data-target');
@@ -730,7 +723,6 @@
             });
         });
 
-        // Intercept Cards layout bindings injection loop hooks
         document.querySelectorAll('.card[data-album-id]').forEach(card => {
             card.addEventListener('click', () => {
                 const id = card.getAttribute('data-album-id');
@@ -779,7 +771,6 @@
             });
         });
 
-        // Standard Button Handlers Setup
         document.getElementById('player-toggle-play-btn').addEventListener('click', (e) => { e.stopPropagation(); togglePlayback(); });
         document.getElementById('fs-toggle-play-btn').addEventListener('click', togglePlayback);
         document.getElementById('mini-player-bar-click').addEventListener('click', () => fsOverlay.classList.add('active'));
@@ -788,42 +779,56 @@
             document.getElementById(previousViewId).classList.add('active-view');
         });
 
-        // --- Touch Gesture Drag Engine Logic (Swipe Down to Dismiss) ---
-        let touchStartY = 0;
-        let currentTranslateY = 0;
-        const dragHeader = document.getElementById('fs-grabber-header');
+        // --- HIGH FIDELITY VELOCITY DRAG MECHANICS (SWIPE DOWN DISMISSAL) ---
+        let startY = 0;
+        let currentY = 0;
+        let startTime = 0;
 
-        // Drag lifecycle tracking handlers
-        function onTouchStart(e) {
-            touchStartY = e.touches[0].clientY;
+        fsOverlay.addEventListener('touchstart', (e) => {
+            // Ignore touches inside interaction control panels
+            if (e.target.closest('.fs-controls-row') || e.target.closest('.fs-progress-container')) return;
+            
+            startY = e.touches[0].clientY;
+            startTime = performance.now();
             fsOverlay.classList.add('dragging');
-        }
+        }, { passive: true });
 
-        function onTouchMove(e) {
-            const currentY = e.touches[0].clientY;
-            const deltaY = currentY - touchStartY;
-            if (deltaY > 0) { // Only track downwards drag actions
-                currentTranslateY = deltaY;
+        fsOverlay.addEventListener('touchmove', (e) => {
+            if (!fsOverlay.classList.contains('dragging')) return;
+            currentY = e.touches[0].clientY;
+            let deltaY = currentY - startY;
+
+            if (deltaY > 0) {
+                // Apply dynamic matching style to simulate rubber-banding matrix
                 fsOverlay.style.transform = `translateY(${deltaY}px)`;
+                
+                // Shrink album artwork proportional to drag depth down
+                let scaleProgress = Math.max(0.75, 1 - (deltaY / window.innerHeight) * 0.4);
+                if (!audioEngine.paused) {
+                    fsArtContainer.style.transform = `scale(${scaleProgress})`;
+                }
             }
-        }
+        }, { passive: true });
 
-        function onTouchEnd() {
+        fsOverlay.addEventListener('touchend', (e) => {
+            if (!fsOverlay.classList.contains('dragging')) return;
             fsOverlay.classList.remove('dragging');
-            if (currentTranslateY > 120) { // Dismiss threshold checked
+
+            let deltaY = currentY - startY;
+            let duration = performance.now() - startTime;
+            let velocity = deltaY / duration; // Pixels per millisecond tracking
+
+            // Flicking rapidly downwards (high velocity) dismisses instantly 
+            if (deltaY > 80 && (velocity > 0.4 || deltaY > window.innerHeight * 0.3)) {
                 fsOverlay.classList.remove('active');
             }
-            fsOverlay.style.transform = ''; // Restores standard CSS class transition control layout rule
-            currentTranslateY = 0;
-        }
 
-        // Tap the little white line directly to slide out smoothly
-        dragHeader.addEventListener('click', () => fsOverlay.classList.remove('active'));
-
-        // Bind touch event streams to player frame context
-        dragHeader.addEventListener('touchstart', onTouchStart, { passive: true });
-        dragHeader.addEventListener('touchmove', onTouchMove, { passive: true });
-        dragHeader.addEventListener('touchend', onTouchEnd, { passive: true });
+            // Reset dynamic inline styles cleanly allowing CSS class springs to return layout control safely
+            fsOverlay.style.transform = '';
+            fsArtContainer.style.transform = audioEngine.paused ? 'scale(0.85)' : 'scale(1)';
+            startY = 0;
+            currentY = 0;
+        });
     </script>
 </body>
 </html>
